@@ -1,0 +1,163 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Wellness Monitor</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@500&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Roboto', sans-serif;
+      background: linear-gradient(135deg, #0ea5e9 0%, #8b5cf6 100%);
+      color: #fff;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      background: rgba(34, 34, 59, 0.92);
+      border-radius: 20px;
+      margin: 40px 0;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      padding: 30px 35px;
+      max-width: 480px;
+      width: 95%;
+    }
+    .logo {
+      display: block;
+      margin: 0 auto 8px auto;
+      width: 55px;
+      filter: drop-shadow(0 0 6px #10b981);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      background: linear-gradient(90deg,#ec4899,#8b5cf6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-size: 2.1rem;
+      letter-spacing: 1px;
+    }
+    label {
+      display: block;
+      margin-top: 15px;
+      font-weight: 500;
+      font-size: 1.1em;
+    }
+    .mood-row {
+      margin-top: 7px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .mood {
+      font-size: 2.0em;
+      cursor: pointer;
+      padding: 6px 10px;
+      border-radius: 10px;
+      transition: background 0.2s;
+      transform: scale(1.08);
+    }
+    .mood.selected {
+      background: #10b981;
+      box-shadow: 0 2px 9px #10b98133;
+      color: #fff;
+      transform: scale(1.16);
+    }
+    .recommendation, .trend {
+      margin: 19px 0;
+      background: rgba(0,0,0,0.19);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 1.1em;
+    }
+    button {
+      margin-top: 14px;
+      width: 100%;
+      font-size: 1.1rem;
+      background: linear-gradient(90deg,#10b981,#0ea5e9);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.18s;
+    }
+    button:active {
+      background: linear-gradient(90deg,#ec4899,#8b5cf6);
+    }
+    .footer {
+      margin-top: 40px;
+      text-align: center;
+      font-size: 0.92em;
+      color: #e5e7ebbb;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTXUQHLquVgud-KM0VMPkomnoVuUwxMFVodhQ&s" class="logo" alt="Wellness Monitor Logo">
+    <h1>Student Wellness Monitor</h1>
+    <label for="mood">Today's Mood</label>
+    <div class="mood-row" id="mood-row">
+      <span class="mood" data-mood="happy">&#128522;</span>
+      <span class="mood" data-mood="neutral">&#128528;</span>
+      <span class="mood" data-mood="sad">&#128577;</span>
+      <span class="mood" data-mood="stressed">&#128560;</span>
+      <span class="mood" data-mood="excited">&#129321;</span>
+    </div>
+    <label for="note">Describe your feelings (optional)</label>
+    <input type="text" id="note" placeholder="How do you feel today?" style="width:100%; padding:9px; margin-top:7px; border-radius:7px; border:none; font-size:1em;">
+    <button id="checkin-btn">Check-in</button>
+
+    <div class="recommendation" id="wellness-recommendation">
+      <b>AI Tip:</b> Take a deep breath. Try a short walk or a 3-minute meditation. Drink water and connect with a friend today!
+    </div>
+    <div class="trend" id="wellness-trend">
+      <b>Trend:</b> Weekly check-in streak: <span id="streak">0</span> days.<br>
+      Most common mood: <span id="common-mood">-</span> <span id="common-mood-emoji"></span>
+    </div>
+  </div>
+  <div class="footer">AI-powered | Mental Health is Wealth</div>
+  <script>
+    // Mood selection logic & streak/trend placeholder
+    const moods = [...document.querySelectorAll('.mood')];
+    let selectedMood = null;
+    let checkinStreak = Number(localStorage.getItem('streak') || 0);
+    let moodHistory = JSON.parse(localStorage.getItem('moodHistory') || "[]");
+    const streakEl = document.getElementById('streak');
+    const commonMoodEl = document.getElementById('common-mood');
+    const commonMoodEmojiEl = document.getElementById('common-mood-emoji');
+
+    function renderTrend() {
+      streakEl.textContent = checkinStreak;
+      if (moodHistory.length) {
+        const freq = {};
+        for (let m of moodHistory) freq[m.mood] = (freq[m.mood]||0)+1;
+        let common = Object.keys(freq).sort((a,b)=>freq[b]-freq[a])[0];
+        let emoji = moods.find(m=>m.dataset.mood===common)?.textContent || '';
+        commonMoodEl.textContent = (common || '-');
+        commonMoodEmojiEl.textContent = emoji;
+      } else {
+        commonMoodEl.textContent = '-';
+        commonMoodEmojiEl.textContent = '';
+      }
+    }
+
+    moods.forEach(mood => {
+      mood.onclick = ()=> {
+        moods.forEach(m=>m.classList.remove('selected'));
+        mood.classList.add('selected');
+        selectedMood = mood.dataset.mood;
+      };
+    });
+
+    document.getElementById('checkin-btn').onclick = ()=> {
+      if (!selectedMood) {
+        alert("Please select your mood to check in!");
+        return;
+      }
+      let note = document
